@@ -1,0 +1,30 @@
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+PassengerAppRoot "/home/skyouaiu/proxy.skyouai.us"
+PassengerBaseURI "/"
+PassengerNodejs "/home/skyouaiu/nodevenv/proxy.skyouai.us/22/bin/node"
+PassengerAppType node
+PassengerStartupFile server.js
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION BEGIN
+<IfModule Litespeed>
+SetEnv GEMINI_API_KEY AIzaSyBC9YVBLFxX_jQm0Jo8oHqwyhY04gKoZAo
+</IfModule>
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION END
+
+# CORS HEADERS FOR STATIC FILES IN /temp
+<IfModule mod_headers.c>
+    <FilesMatch "\.(svg|png|jpg|jpeg|gif|webp)$">
+        Header always set Access-Control-Allow-Origin "*"
+        Header always set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header always set Access-Control-Allow-Headers "*"
+    </FilesMatch>
+</IfModule>
+
+# LiteSpeed specific CORS for /temp folder
+<IfModule Litespeed>
+    <FilesMatch "\.(svg|png|jpg|jpeg|gif|webp)$">
+        Header always set Access-Control-Allow-Origin "*"
+        Header always set Access-Control-Allow-Methods "GET, OPTIONS"
+        Header always set Access-Control-Allow-Headers "*"
+    </FilesMatch>
+</IfModule>

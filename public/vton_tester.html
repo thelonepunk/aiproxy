@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Try-On Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="file"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .preview {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .preview img {
+            max-width: 300px;
+            max-height: 300px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+        .result {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .result img {
+            max-width: 100%;
+            max-height: 500px;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧥 Virtual Try-On Tester</h1>
+        
+        <form id="vtonForm">
+            <div class="form-group">
+                <label for="imageFile">Upload Garment Image:</label>
+                <input type="file" id="imageFile" accept="image/*" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Model & Scene Description:</label>
+                <textarea id="description" placeholder="Describe the model and scene where you want to see the garment worn. For example: 'A young woman in her 20s, standing in a modern living room with natural lighting, casual pose'" required></textarea>
+            </div>
+            
+            <button type="submit" id="submitBtn">Generate Virtual Try-On</button>
+        </form>
+        
+        <div class="preview" id="imagePreview" style="display: none;">
+            <h3>Image Preview:</h3>
+            <img id="previewImg" alt="Preview">
+        </div>
+        
+        <div class="loading" id="loading" style="display: none;">
+            <p>🔄 Generating virtual try-on image... This may take a minute.</p>
+        </div>
+        
+        <div class="result" id="result" style="display: none;">
+            <h3>Generated Result:</h3>
+            <img id="resultImg" alt="Virtual Try-On Result">
+        </div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('vtonForm');
+        const imageFile = document.getElementById('imageFile');
+        const description = document.getElementById('description');
+        const submitBtn = document.getElementById('submitBtn');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const resultImg = document.getElementById('resultImg');
+        const error = document.getElementById('error');
+
+        // Show image preview when file is selected
+        imageFile.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Handle form submission
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const file = imageFile.files[0];
+            if (!file) {
+                showError('Please select an image file.');
+                return;
+            }
+            
+            if (!description.value.trim()) {
+                showError('Please provide a description.');
+                return;
+            }
+
+            // Convert image to base64
+            const base64Image = await fileToBase64(file);
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            error.style.display = 'none';
+            
+            try {
+                const response = await fetch('http://proxy.skyouai.us/vton', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: base64Image,
+                        prompt: description.value.trim()
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to generate virtual try-on');
+                }
+                
+                if (data.tryOnImage) {
+                    resultImg.src = data.tryOnImage;
+                    result.style.display = 'block';
+                } else {
+                    throw new Error('No image was generated');
+                }
+                
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        });
+
+        // Convert file to base64
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // Show error message
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+            submitBtn.disabled = false;
+            loading.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

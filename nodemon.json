@@ -1,0 +1,10 @@
+{
+    "ignore": [
+      "public/temp/*",
+      "public/combiner/*"
+    ],
+    "watch": [
+        
+      "server.js"
+    ]
+  }
